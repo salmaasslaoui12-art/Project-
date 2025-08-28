@@ -1,0 +1,33 @@
+{{ ... }}
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link {% if 'projects' in request.path and 'ideas' not in request.path %}active{% endif %}" 
+                 href="{% url 'projects:project_list' %}">
+                <i class="fas fa-project-diagram me-1"></i> Projets
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if 'ideas' in request.path %}active{% endif %}" 
+                 href="{% url 'projects:idea_list' %}">
+                <i class="fas fa-lightbulb me-1"></i> Boîte à idées
+                {% if user.role in 'admin,team_leader' %}
+                  {% with pending_count=user.reviewed_ideas.filter(status='pending').count %}
+                    {% if pending_count %}
+                      <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                        {{ pending_count }}
+                        <span class="visually-hidden">idées en attente</span>
+                      </span>
+                    {% endif %}
+                  {% endwith %}
+                {% endif %}
+              </a>
+            </li>
+            {% if user.is_staff %}
+            <li class="nav-item">
+              <a class="nav-link" href="/admin/" target="_blank">
+                <i class="fas fa-cog me-1"></i> Administration
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+{{ ... }}

@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ idea.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'projects:idea_list' %}">Boîte à idées</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Détails</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h1 class="h4 mb-0">{{ idea.title }}</h1>
+                    <span class="badge bg-{{ idea.get_status_color }}">
+                        {{ idea.get_status_display }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="flex-shrink-0">
+                            <div class="avatar avatar-md bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
+                                {{ idea.submitted_by.get_initials }}
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <h5 class="mb-0">{{ idea.submitted_by.get_full_name|default:idea.submitted_by.username }}</h5>
+                            <p class="text-muted mb-0 small">
+                                <i class="fas fa-clock me-1"></i> 
+                                Proposé le {{ idea.created_at|date:"d/m/Y à H:i" }}
+                                {% if idea.updated_at != idea.created_at %}
+                                    (modifié le {{ idea.updated_at|date:"d/m/Y à H:i" }})
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2">Description</h5>
+                        <div class="p-3 bg-light rounded">
+                            {{ idea.description|linebreaks }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2">Bénéfices attendus</h5>
+                        <div class="p-3 bg-light rounded">
+                            {{ idea.benefits|linebreaks }}
+                        </div>
+                    </div>
+
+                    {% if idea.review_notes %}
+                        <div class="mb-4">
+                            <h5 class="border-bottom pb-2">
+                                <i class="fas fa-comment-dots me-2"></i>Commentaires de l'évaluateur
+                            </h5>
+                            <div class="p-3 bg-light rounded">
+                                {{ idea.review_notes|linebreaks }}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if can_edit %}
+                        <div class="d-flex gap-2 mt-4">
+                            <a href="{% url 'projects:idea_update' idea.pk %}" class="btn btn-outline-primary">
+                                <i class="fas fa-edit me-1"></i> Modifier
+                            </a>
+                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteIdeaModal">
+                                <i class="fas fa-trash-alt me-1"></i> Supprimer
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Détails</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-users me-2 text-muted"></i> Équipe</span>
+                            <span class="fw-medium">{{ idea.team.name }}</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-calendar-alt me-2 text-muted"></i> Date de création</span>
+                            <span class="fw-medium">{{ idea.created_at|date:"d/m/Y" }}</span>
+                        </li>
+                        {% if idea.reviewed_at %}
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-calendar-check me-2 text-muted"></i> Date d'évaluation</span>
+                                <span class="fw-medium">{{ idea.reviewed_at|date:"d/m/Y" }}</span>
+                            </li>
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-user-check me-2 text-muted"></i> Évalué par</span>
+                                <span class="fw-medium">{{ idea.reviewed_by.get_full_name|default:idea.reviewed_by.username }}</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+
+                    {% if can_review %}
+                        <div class="mt-4">
+                            <h6 class="border-bottom pb-2">Actions</h6>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reviewIdeaModal">
+                                    <i class="fas fa-clipboard-check me-1"></i> Évaluer cette idée
+                                </button>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Statut</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="icon-circle bg-{{ idea.get_status_color }}-light">
+                                <i class="fas fa-{{ idea.get_status_icon }} text-{{ idea.get_status_color }}"></i>
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-0">{{ idea.get_status_display }}</h6>
+                            <p class="text-muted small mb-0">
+                                {% if idea.reviewed_at %}
+                                    Dernière mise à jour le {{ idea.updated_at|date:"d/m/Y à H:i" }}
+                                {% else %}
+                                    En attente d'évaluation
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de suppression -->
+<div class="modal fade" id="deleteIdeaModal" tabindex="-1" aria-labelledby="deleteIdeaModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteIdeaModalLabel">Confirmer la suppression</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Êtes-vous sûr de vouloir supprimer cette idée ? Cette action est irréversible.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                <form action="{% url 'projects:idea_delete' idea.pk %}" method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash-alt me-1"></i> Supprimer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal d'évaluation -->
+{% if can_review %}
+<div class="modal fade" id="reviewIdeaModal" tabindex="-1" aria-labelledby="reviewIdeaModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewIdeaModalLabel">Évaluer cette idée</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'projects:idea_review' idea.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="id_status" class="form-label">Nouveau statut</label>
+                        {{ review_form.status|add_class:"form-select" }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_review_notes" class="form-label">Commentaires</label>
+                        {{ review_form.review_notes|add_class:"form-control"|attr:"rows:4" }}
+                        <div class="form-text">
+                            Expliquez votre décision et fournissez des commentaires constructifs.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Enregistrer l'évaluation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .avatar {
+        width: 40px;
+        height: 40px;
+        font-weight: 600;
+    }
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    .bg-success-light {
+        background-color: rgba(25, 135, 84, 0.1);
+    }
+    .bg-warning-light {
+        background-color: rgba(255, 193, 7, 0.1);
+    }
+    .bg-danger-light {
+        background-color: rgba(220, 53, 69, 0.1);
+    }
+    .bg-secondary-light {
+        background-color: rgba(108, 117, 125, 0.1);
+    }
+    .bg-primary-light {
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+</style>
+{% endblock %}

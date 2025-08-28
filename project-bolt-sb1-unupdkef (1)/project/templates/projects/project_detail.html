@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.title }} - Détails du projet{% endblock %}
+
+{% block content %}
+<!-- Version: 1.0.2 - Correction des URLs et de la syntaxe des balises -->
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4><i class="bi bi-kanban-fill text-primary me-2"></i>{{ project.title }}</h4>
+                <div class="btn-group">
+                    <!-- Bouton Chat - visible par tous les utilisateurs connectés -->
+                    <a href="{% url 'projects:project_chat' project.pk %}" class="btn btn-outline-info btn-sm me-1">
+                        <i class="bi bi-chat-dots me-1"></i>Discuter
+                    </a>
+                    
+                    {% if user.is_authenticated %}
+                        <!-- Boutons réservés aux admins et chefs d'équipe -->
+                        {% if user.role == 'admin' or user.role == 'team_leader' or user == project.creator %}
+                            <a href="{% url 'projects:project_update' project.pk %}" class="btn btn-outline-primary btn-sm me-1">
+                                <i class="bi bi-pencil me-1"></i>Modifier
+                            </a>
+                            <a href="{% url 'projects:add_task' project.pk %}" class="btn btn-outline-success btn-sm me-1">
+                                <i class="bi bi-plus-circle me-1"></i>Ajouter tâche
+                            </a>
+                            <a href="{% url 'projects:project_delete' project.pk %}" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash me-1"></i>Supprimer
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Description</h5>
+                    <p class="card-text">{{ project.description|linebreaks }}</p>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Statut :</strong> 
+                                <span class="badge bg-{{ project.get_status_display|lower }}">
+                                    {{ project.get_status_display }}
+                                </span>
+                            </p>
+                            <p class="mb-1"><strong>Date de début :</strong> {{ project.start_date|date:"d/m/Y" }}</p>
+                            <p class="mb-1"><strong>Date de fin prévue :</strong> {{ project.expected_end_date|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Chef de projet :</strong> {{ project.creator.get_full_name|default:project.creator.username }}</p>
+                            <p class="mb-1"><strong>Équipe :</strong> {{ project.team.name }}</p>
+                            <p class="mb-1"><strong>Date de création :</strong> {{ project.created_at|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Tâches</h5>
+                </div>
+                <div class="card-body">
+                    {% if project.tasks.all %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Titre</th>
+                                        <th>Statut</th>
+                                        <th>Priorité</th>
+                                        <th>Date d'échéance</th>
+                                        <th>Assigné à</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for task in project.tasks.all %}
+                                        <tr>
+                                            <td>{{ task.title }}</td>
+                                            <td>
+                                                <span class="badge bg-{{ task.get_status_display|lower }}">
+                                                    {{ task.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-{{ task.get_priority_display|lower }}">
+                                                    {{ task.get_priority_display }}
+                                                </span>
+                                            </td>
+                                            <td>{{ task.due_date|date:"d/m/Y" }}</td>
+                                            <td>{{ task.assigned_to.get_full_name|default:task.assigned_to.username }}</td>
+                                            <td>
+                                                <a href="{% url 'projects:task_update' task.pk %}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <a href="{% url 'projects:task_delete' task.pk %}" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info">
+                            Aucune tâche n'a été ajoutée à ce projet pour le moment.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
